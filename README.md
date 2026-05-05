@@ -37,17 +37,18 @@ terraform apply -var-file="terraform.tfvars"
 
 ## Remote State Setup
 
-Before first apply, bootstrap the S3 backend manually:
+Run the bootstrap **once** before any environment. It creates the S3 buckets and DynamoDB lock table using local state (no chicken-and-egg problem).
 
 ```bash
-aws s3api create-bucket --bucket tfstate-aws-portfolio-dev --region us-east-1
-aws s3api put-bucket-versioning --bucket tfstate-aws-portfolio-dev \
-  --versioning-configuration Status=Enabled
-aws dynamodb create-table --table-name tfstate-lock \
-  --attribute-definitions AttributeName=LockID,AttributeType=S \
-  --key-schema AttributeName=LockID,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST
+cd bootstrap
+terraform init
+terraform apply
 ```
+
+This provisions:
+- `tfstate-aws-portfolio-dev` — versioned, encrypted S3 bucket
+- `tfstate-aws-portfolio-prod` — versioned, encrypted S3 bucket
+- `tfstate-lock` — DynamoDB table for state locking (shared)
 
 ## GitHub Actions Secrets Required
 
